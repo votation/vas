@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>iAgent@Votation</title>
+	<meta http-equiv='content-Type' content='text/html; charset=utf-8' />
+</head>
+<body>
+<script>
+function dge(e) { return document.getElementById(e); }
+function dce(e) { return document.createElement(e); }
+function dInlineBlock(node) { dge(node).style.display = 'inline-block'; }
+</script>
+
+<!-- iAgent GET models -->
+<script>
+function iAgent_models()
+{
+	fetch(dge('iAgent_servers').options[dge('iAgent_servers').selectedIndex].value + "/models").then((res) => res.json()).catch((resiAgentModel) => { console.log(resiAgentModel) })
+		.then((resiAgentModel) => {
+			console.log(resiAgentModel);
+			if (resiAgentModel && resiAgentModel["data"] && resiAgentModel["object"] && (resiAgentModel["object"] == 'list'))
+			{
+				console.log('Getting ' + resiAgentModel["data"].length + ' models');
+				dge("iAgent_models").innerHTML = '';
+				for (let m = 0; m < resiAgentModel["data"].length; m++)
+				{
+					var option = dce("option");
+					option.innerHTML=resiAgentModel["data"][m]["id"];
+					if (resiAgentModel["data"][m]["id"] == 'openai/gpt-oss-20b') option.selected = true;
+					dge("iAgent_models").appendChild(option);
+				}
+			}
+			else alert('Failed getting models');
+
+		});
+}
+</script>
+<h1>iAgent (GET) models :</h1>
+<select id='iAgent_servers'>
+<option>http://127.0.0.1:1234/v1</option>
+<option>http://localhost:1234/v1</option>
+</select>
+<input type='button' value='GET models' onclick='iAgent_models(); return false;' >
+<select id='iAgent_models'></select><br>
+
+<span id='iAgent_result' style='display:none;'>
+⏱
+<span id='iAgent_time'></span>
+<textarea id='iAgent_answer' cols=65 rows=6 ></textarea><br>
+<textarea id='iAgent_data' cols=65 rows=6 ></textarea>
+</span>
+
+
+<!-- iAgent (POST) responses -->
+<script>
+
+// 
+function iAgent_compare(text1, text2)
+{
+	const input_data = [
+			{ role : "system", content : "If there is no significant difference of meaning between the next two texts then answer in one word 'RAS'." },
+			{ role : "system", content : "If the difference of meaning is significant then answer in one word 'OUI'." },
+			{ role : "system", content : "If the difference is hidden in tiny details then answer in one word 'ATTENTION'." },
+			{ role : "system", content : "If the two text have nothing in common then answer in one word 'SANS RAPPORT'." },
+			{ role : "user", content : text1 },
+			{ role : "user", content : text2 }
+		];
+	console.log(input_data);
+	var iGen = iAgent_responses(input_data);
+}
+function iAgent_translate(text, source)
+{
+	var iso2 = [ 'fr', 'en', 'de', 'es', 'pt', 'it', 'vi', 'cn', 'ru', 'ja', 'ko', 'hi', 'ar', 'ms' ];
+	delete iso2[source];
+	const input_data = [
+			{ role : "system", content : "generated text will be read by final clients, tone must be respectful." },
+			{ role : "system", content : "two-letter iso code language list is: " + iso2.join(',') + "." },
+			{ role : "system", content : "Your action is to translate this source text for languages of the list + generate a json array with a two-letter translation key." },
+			{ role : "system", content : "Do not alter the texts between '{' and '}'." },
+			{ role : "system", content : "Your output must contain only the json array, no additional comments." },
+			{ role : "system", content : "source " + source + " text is: " + text }
+		];
+	console.log(input_data);
+	var iGen = iAgent_responses(input_data);
+}
+
+function iAgent_ask(text, count)
+{
+	const input_data = [
+//			{ role : "system", content : "generated text will be read by final clients, tone must be respectful." },
+			{ role : "system", content : "Your action is to ask " + count + " questions of comprehension as a multiple choice questionnaire with 6 choices for each question about this source text + generate a json array of objects. Each object composed by 8 elements : 'question', 'A'/'B'/'C'/'D'/'E'/'F' the 6 choices and 'answer' the correct answer as a letter." },
+			{ role : "system", content : "Your output must contain only the json array, no additional comments." },
+			{ role : "system", content : "source text is: " + text }
+		];
+	console.log(input_data);
+	var iGen = iAgent_responses(input_data, 5000);
+}
+
+
+function iAgent_write(text)
+{
+	const input_data = [
+			{ role : "system", content : "Your action is to write in french a chapter of 300 words about this text: " + text},
+			{ role : "system", content : "The generated text will be read by readers; the tone must be carefully crafted." },
+//			{ role : "system", content : "source idea is: " + text }
+		];
+	console.log(input_data);
+	var iGen = iAgent_responses(input_data, 5000);
+}
+
+function iAgent_sort(project, opinion, tree)
+{
+	const input_data = [
+			{ role : "system", content : "Your action is to append an given opinion in a given tree of pros and cons about a given project."},
+			{ role : "system", content : "Opinions will be sorted by similarities formed by a json tree composed of objects."},
+			{ role : "system", content : "Each object contain a uuid, a parent uuid and the coment."},
+			{ role : "system", content : "Your output must contain only the parent uuid, no additional comments." },
+			{ role : "system", content : "If the opinion is not similar to any other opinions of the tree return only true if it's positive or false if it's negative." },
+			{ role : "system", content : "source project is: " + project },
+			{ role : "system", content : "source opinion is: " + opinion },
+			{ role : "system", content : "source tree is: " + tree }
+		];
+	console.log(input_data);
+	var iGen = iAgent_responses(input_data, 1000);
+}
+
+
+function iAgent_responses(input_data, max = 200, tmp = 0.7)
+{
+	var now = new Date();
+	const start_time = now.valueOf();
+	
+	const payload = {
+		model : dge('iAgent_models').options[dge('iAgent_models').selectedIndex].value,
+		input : input_data,
+		temperature : tmp,
+		max_tokens : max
+	};
+//	console.log(payload);
+	const requestOptions = { method: 'POST', headers: { 'Content-Type': 'application/json', }, body: JSON.stringify(payload) };
+	fetch(dge('iAgent_servers').options[dge('iAgent_servers').selectedIndex].value + "/responses", requestOptions).then( async res => {if (!res.ok) {
+		const err = await res.text(); throw new Error(`HTTP ${res.status}: ${err}`); } return res.json();
+	}) .then(data => {
+		console.log('Réponse de LM‑Studio :', data);
+		now = new Date();
+		finish_time = now.valueOf();
+		total_time = finish_time - start_time;
+		dInlineBlock('iAgent_result');
+		dge('iAgent_time').innerHTML = total_time + 'ms';
+		dge('iAgent_data').innerHTML = JSON.stringify(data);
+		if (data['output'][1]['content'][0]['text'])
+			var iGen = data['output'][1]['content'][0]['text'];
+		else if (data['output'][0]['content'][0]['text'])
+			var iGen = data['output'][0]['content'][0]['text'];
+		
+		dge('iAgent_answer').innerHTML = iGen;
+		return iGen;
+	}) .catch(err => {
+		console.error('Erreur lors de l’appel à LM‑Studio :', err);
+	});
+}
+
+function iAgent_embeddings(input_data)
+{
+	var now = new Date();
+	const start_time = now.valueOf();
+	
+	const payload = {
+		model : dge('iAgent_models').options[dge('iAgent_models').selectedIndex].value,
+		input : input_data,
+	};
+//	console.log(payload);
+	const requestOptions = { method: 'POST', headers: { 'Content-Type': 'application/json', }, body: JSON.stringify(payload) };
+	fetch(dge('iAgent_servers').options[dge('iAgent_servers').selectedIndex].value + "/embeddings", requestOptions).then( async res => {if (!res.ok) {
+		const err = await res.text(); throw new Error(`HTTP ${res.status}: ${err}`); } return res.json();
+	}) .then(data => {
+		console.log('Réponse de LM‑Studio :', data);
+		now = new Date();
+		finish_time = now.valueOf();
+		total_time = finish_time - start_time;
+		dInlineBlock('iAgent_result');
+		dge('iAgent_time').innerHTML = total_time + 'ms';
+		dge('iAgent_data').innerHTML = JSON.stringify(data);
+		console.log(data)
+/* 
+		if (data['output'][1]['content'][0]['text'])
+			var iGen = data['output'][1]['content'][0]['text'];
+		else if (data['output'][0]['content'][0]['text'])
+			var iGen = data['output'][0]['content'][0]['text'];
+		
+		dge('iAgent_answer').innerHTML = iGen;
+		return iGen;
+ */
+	}) .catch(err => {
+		console.error('Erreur lors de l’appel à LM‑Studio :', err);
+	});
+}
+</script>
+<h1>iAgent (POST) responses :</h1><ul>
+<li>Trouve des projets,</li>
+<li>Résume un projet,</li>
+<li>Rédige un chapitre,</li>
+<li>Code une methode API en PHP...</li>
+</ul>
+
+<h3>Comparer :</h3>
+Rien à signaler, différent, sans rapport ou changement de sens dissimulé ?
+<input type='text' id='compare_text1' size=80 value='Il faut manger, les enfants'><br>
+<input type='text' id='compare_text2' size=80 value='Il faut manger les enfants'><br>
+<input type='button' value='Comparer' onclick='iAgent_compare(dge("compare_text1").value, dge("compare_text2").value);' >
+
+<h3>Traduire :</h3>
+<input type='text' id='translate_text' size=80 value="J'aimerai de la {meal} pour le déjeuner chaque {day}"><br>
+<select id='iAgent_translate_source'>
+<option>fr</option>
+<option>en</option>
+<option>de</option>
+<option>es</option>
+<option>pt</option>
+<option>it</option>
+<option>vi</option>
+<option>cn</option>
+<option>ru</option>
+<option>ja</option>
+<option>ko</option>
+<option>hi</option>
+<option>ar</option>
+<option>ms</option>
+</select>
+<input type='button' value='Traduire' onclick='iAgent_translate(dge("translate_text").value, dge("iAgent_translate_source").options[dge("iAgent_translate_source").selectedIndex].value);' ><br>
+<h3>Vérifie la traduction :</h3>
+
+
+<h3>Pose <span id='ask_count_des' >20</span> questions de comprehension :</h3>
+<input type='text' id='ask_text' size=80 value="Votation est un réseau social dédié à l'intérêt général, l'émancipation des citoyens et l'autogestion par la democratie directe. Voter, Oui ! Elire, Non ! Faire de la politeia (πολιτεία) et non de la politike (πολιτική). La plateforme votation permet de faire émerger des idées et mettre en relation les citoyens qui portent des projet similaires afin de faire coopérer et progresser. Cette plateforme permet à tous les citoyens de s'exprimer sur les avantages et inconvénients de chaque idée afin de faire muûrir ces projets à l'aide de critiques constructives et bienveillantes. Enfin les projets suffisament avancés et ayant reçu suffisament d'avis pourront être mis au vote par referendum. Alors les citoyens peuvent se prononcer pour, contre ou s'abstenir. Chaque vote citoyen est censitaire, si chaque votant ayant à minima 1% de score d'identification peut voter il doit cependant passer un test de compréhension afin de déterminer si il a lu les projets ou non. Les votes sont enregistrés de manière anonyme accompagné du score d'identification mais aussi du score de comprehension et du montant global de donnation que le votant choisi avant de s'exprimer sur chaque projet. Les resultats sont alors publiés de façon brutes (oui/abs/non) mais aussi pondérés par les scores d'identification et/ou de comprehension et/ou de dons. Cette grille de lecture permet aux pouvoirs executifs de bien comprendre le contexte et si les citoyens ont été correctement informés pour prendre leur decision. CLARTÉ c'est l'acronyme des types d'initiatives proposés par le système Votation, C=Constitutionel, L=Législatif, A=Abrogatoire, R=Revocatoire, T=Tribunal et É=Électif ou Exécutif. Grâce au système mis en place par Votation, le pouvoir Executif est renouvellé poste par poste, tous les 3 à 6 mois pour des mandats de 3 à 6 ans afin de donner à chaque executif le temps de mettre en place la politique pour laquelle il aura été choisi par ses administrés."><br>
+<input type='number' id='ask_count' min=5 max=100 value=20 onchange='dge("ask_count_des").innerHTML = dge("ask_count").value;' >
+<input type='button' value='Crée un QCM' onclick='iAgent_ask(dge("ask_text").value, dge("ask_count").value);' ><br>
+<h3>Comprend ce text et répond aux questions de comprehension :</h3>
+
+
+<h3>Embeddings :</h3>
+<input type='text' id='embed_text1' size=80 value="Votation est un réseau social dédié à l'intérêt général, l'émancipation des citoyens et l'autogestion par la democratie directe. Voter, Oui ! Elire, Non ! Faire de la politeia (πολιτεία) et non de la politike (πολιτική). La plateforme votation permet de faire émerger des idées et mettre en relation les citoyens qui portent des projet similaires afin de faire coopérer et progresser. Cette plateforme permet à tous les citoyens de s'exprimer sur les avantages et inconvénients de chaque idée afin de faire muûrir ces projets à l'aide de critiques constructives et bienveillantes. Enfin les projets suffisament avancés et ayant reçu suffisament d'avis pourront être mis au vote par referendum. Alors les citoyens peuvent se prononcer pour, contre ou s'abstenir. Chaque vote citoyen est censitaire, si chaque votant ayant à minima 1% de score d'identification peut voter il doit cependant passer un test de compréhension afin de déterminer si il a lu les projets ou non. Les votes sont enregistrés de manière anonyme accompagné du score d'identification mais aussi du score de comprehension et du montant global de donnation que le votant choisi avant de s'exprimer sur chaque projet. Les resultats sont alors publiés de façon brutes (oui/abs/non) mais aussi pondérés par les scores d'identification et/ou de comprehension et/ou de dons. Cette grille de lecture permet aux pouvoirs executifs de bien comprendre le contexte et si les citoyens ont été correctement informés pour prendre leur decision. CLARTÉ c'est l'acronyme des types d'initiatives proposés par le système Votation, C=Constitutionel, L=Législatif, A=Abrogatoire, R=Revocatoire, T=Tribunal et É=Électif ou Exécutif. Grâce au système mis en place par Votation, le pouvoir Executif est renouvellé poste par poste, tous les 3 à 6 mois pour des mandats de 3 à 6 ans afin de donner à chaque executif le temps de mettre en place la politique pour laquelle il aura été choisi par ses administrés."><br>
+<input type='button' value='Embedding 1' onclick='iAgent_embeddings(dge("embed_text1").value);' ><br>
+<!-- 
+<input type='text' id='embed_text1_result' size=80>
+ -->
+<input type='text' id='embed_text2' size=80 value="Votation is a social network dedicated to the general interest, the emancipation of citizens and self-management through direct democracy. Vote, Yes! Elect, No! Do politeia (πολιτεία) and not politike (πολιτική). The voting platform allows ideas to emerge and connect citizens who have similar projects in order to cooperate and progress; this platform allows all citizens to express themselves on the advantages and disadvantages of each idea in order to mature these projects with the help of constructive and benevolent criticism. Finally, projects that are sufficiently advanced and have received sufficient opinions can be put to a vote by referendum. Then citizens can vote for, against or abstain. This citizen vote is based on census, if each voter with at least 1% of identification score can vote, he must however pass a comprehension test to determine if he has read the projects or not. The votes are recorded anonymously accompanied by the identification score but also the comprehension score and the total amount that the voter gives before the vote. The results are then published in raw form (yes/abs/no) but also weighted by the identification / comprehension / donation scores. This reading grid allows the executive powers to understand the context and if the citizens have been correctly informed to make their decision. CLARITY is the acronym for the types of initiatives proposed by the Voting system, C = Constitutional, L = Legislative, A = Abrogatory, R = Revocatory, T = Tribunal and É = Elective or Executive. Thanks to the system put in place by Votation, the Executive power is renewed post by post, every 3 to 6 months for mandates of 3 to 6 years in order to give each 'executive' time to implement the policy for which he was chossen by the citizens."><br>
+<input type='button' value='Embedding 2' onclick='iAgent_embeddings(dge("embed_text2").value);' ><br>
+<!-- 
+<input type='text' id='embed_text2_result' size=80>
+ -->
+
+<h3>Rédige un chapitre :</h3>
+<input type='text' id='write_title' size=70 value="Le référendum">
+<input type='button' value='Rédige' onclick='dInlineBlock("new_chapter"); dInlineBlock("save_chapter"); iAgent_write(dge("write_text").innerHTML);' ><br>
+<textarea id='write_text' cols=80 rows=5>
+Le référendum : une question posée directement aux citoyens.</textarea><br>
+<textarea id='new_chapter' cols=65 rows=6 style='display:none;' ></textarea><br>
+<input type='button' id='save_chapter' value='Sauvegarder' onclick='alert("Envoyer le contenu du chapitre au serveur");' ><br>
+
+
+<h3>Classe une opinion :</h3>
+<textarea id='sort_project' cols=80 rows=5 placeholder='Projet' ></textarea><br>
+<textarea id='sort_tree' cols=80 rows=5 placeholder='Arbre JSON des avis' ></textarea><br>
+<input type='text' id='sort_opinion' size=80 value="Ca fait grossir"><br>
+<input type='button' value='Classe' onclick='iAgent_sort(dge("sort_project").value, dge("sort_opinion").value, dge("sort_tree").value);' ><br>
+
+</body>
+</html>

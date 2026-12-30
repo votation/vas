@@ -1,0 +1,10 @@
+secrets.php
+votation-secrets/
+.htpasswd
+.env*
+*.pem
+*.key
+*.log
+*.zip
+*.bak
+.DS_Store
