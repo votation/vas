@@ -6,3 +6,7 @@ Serveur d'agents IA de Votation, destiné à être hébergé par des volontaires
 
 1. Lancer le serveur local de LM Studio et y autoriser CORS.
 2. Ouvrir `iagent.html`, vérifier l'adresse du serveur, puis cliquer sur « GET models ».
+
+## Licence
+
+[AGPL-3.0](LICENSE) : si vous modifiez ce serveur et le proposez en ligne, vous devez donner accès à votre code modifié à ses utilisateurs.
