@@ -1,0 +1,20 @@
+/* La page d'essai du volontaire. Les couleurs suivent le thème clair ou sombre de l'ordinateur */
+:root { color-scheme: light dark; --line: light-dark(#c9ced6, #454b55); --card: light-dark(#ffffff, #1e2228); --page: light-dark(#f3f5f8, #14171b); --action: light-dark(#1d4ed8, #8fb4ff); }
+
+body { margin: 0; background: var(--page); font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 48rem; margin: 0 auto; padding: 1.5rem 1rem; }
+h1 { font-size: 1.6rem; line-height: 1.2; }
+h2 { margin-top: 0; font-size: 1.2rem; }
+
+section { margin: 1.5rem 0; padding: 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem; margin: 0; }
+dt { font-weight: 600; }
+dd { margin: 0; overflow-wrap: anywhere; }
+
+label { display: block; margin: .75rem 0; font-weight: 600; }
+input, select, textarea { display: block; box-sizing: border-box; width: 100%; margin-top: .25rem; padding: .5rem; font: inherit; font-weight: 400; border: 1px solid var(--line); border-radius: .25rem; }
+button { padding: .55rem 1.1rem; font: inherit; font-weight: 600; color: var(--card); background: var(--action); border: 0; border-radius: .25rem; cursor: pointer; }
+button:disabled { opacity: .5; cursor: wait; }
+pre { padding: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: .25rem; }
+
+@media (max-width: 30rem) { dl { grid-template-columns: 1fr; gap: 0; } dd { margin-bottom: .6rem; } }

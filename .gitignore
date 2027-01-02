@@ -1,4 +1,5 @@
 secrets.php
+settings.php
 votation-secrets/
 .htpasswd
 .env*
