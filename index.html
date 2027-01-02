@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>VAS, prêter une intelligence artificielle</title>
+	<link rel="stylesheet" href="vas.css">
+	<script src="vas.js" defer></script>
+</head>
+<body>
+<main>
+	<h1>Votre serveur d'intelligence artificielle</h1>
+	<p>Cette page montre si votre ordinateur est prêt, et permet d'essayer chaque travail. Les textes restent sur votre ordinateur et ne sont pas enregistrés.</p>
+
+	<section>
+		<h2>État</h2>
+		<dl id="status"></dl>
+		<p id="status_message" role="status">Vérification…</p>
+		<button type="button" id="status_button">Vérifier à nouveau</button>
+	</section>
+
+	<section>
+		<h2>Essayer un travail</h2>
+		<label>Travail <select id="job_type"></select></label>
+		<p id="job_help"></p>
+		<form id="job_form"></form>
+		<p id="job_message" role="status"></p>
+		<pre id="job_answer" hidden></pre>
+	</section>
+</main>
+</body>
+</html>
